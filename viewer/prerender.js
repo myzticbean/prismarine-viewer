@@ -1,11 +1,12 @@
 const path = require('path')
 const { makeTextureAtlas } = require('./lib/atlas')
 const { prepareBlocksStates } = require('./lib/modelsBuilder')
+const { buildFont } = require('./lib/fontBuilder')
 const mcAssets = require('minecraft-assets')
 const Chunks = require('prismarine-chunk')
 const fs = require('fs-extra')
 
-const supportedVersions = require('./lib/version').supportedVersions
+const supportedVersions = ['1.16.4', '26.1']   // all the bots need
 
 // World bounds come from prismarine-chunk, which is a build-time dependency here.
 // Emitting them lets the browser fetch the answer instead of bundling
@@ -18,6 +19,9 @@ fs.writeFileSync(path.resolve(publicPath, 'worldBounds.json'), JSON.stringify(
     return [version, { minY: chunk.minY ?? 0, worldHeight: chunk.worldHeight ?? 256 }]
   }))
 ))
+
+// One font for every version, the letters hardly ever change
+fs.writeFileSync(path.resolve(publicPath, 'minecraft.ttf'), buildFont(mcAssets(supportedVersions[supportedVersions.length - 1])))
 
 const texturesPath = path.resolve(__dirname, '../public/textures')
 if (fs.existsSync(texturesPath) && !process.argv.includes('-f')) {

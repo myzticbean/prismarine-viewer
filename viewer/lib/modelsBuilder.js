@@ -175,6 +175,29 @@ function prepareChestModels (blocksStates, atlas) {
   blocksStates.__chestModels = chestModels
 }
 
+// Vanilla draws a wall sign as a 24x12x2 board at two thirds scale, hanging just off the wall behind it.
+function prepareWallSignModels (blocksStates, atlas) {
+  const uv = {
+    up: [2, 0, 26, 2],
+    down: [26, 0, 50, 2],
+    west: [0, 2, 2, 14],
+    south: [2, 2, 26, 14],
+    east: [26, 2, 28, 14],
+    north: [28, 2, 52, 14]
+  }
+  const models = {}
+  for (const name of Object.keys(atlas.json.textures)) {
+    if (!name.startsWith('entity/signs/')) continue
+    const faces = {}
+    // the texture is 64x32, a model's uv goes from 0 to 16
+    for (const face in uv) faces[face] = { texture: '#sign', uv: uv[face].map((value, i) => value / (i % 2 ? 2 : 4)) }
+    const model = { textures: { sign: name }, elements: [{ from: [0, 13 / 3, 1 / 3], to: [16, 37 / 3, 5 / 3], faces }], ao: false }
+    prepareModel(model, atlas.json.textures)
+    models[`${name.split('/').pop()}_wall_sign`] = model
+  }
+  blocksStates.__wallSignModels = models
+}
+
 function prepareBlocksStates (mcAssets, atlas) {
   const blocksStates = mcAssets.blocksStates
   mcAssets.blocksStates.missing_texture = {
@@ -216,6 +239,7 @@ function prepareBlocksStates (mcAssets, atlas) {
     }
   }
   prepareChestModels(blocksStates, atlas)
+  prepareWallSignModels(blocksStates, atlas)
   return blocksStates
 }
 

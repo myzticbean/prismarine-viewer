@@ -1,3 +1,23 @@
+# prismarine-viewer, for QSFindItemAddOn
+
+This is a small fork of [prismarine-viewer](https://github.com/PrismarineJS/prismarine-viewer), all credit for the
+viewer goes to PrismarineJS. I use it to watch the test bots of my plugin
+[QSFindItemAddOn](https://github.com/myzticbean/QSFindItemAddOn). For anything else, please use the original.
+
+What this branch adds:
+
+- Chests, by sudofox, from the original's open pull request 520.
+- Wall signs with their text: `bot.viewer.drawSignText(id, pos, facing, lines)`.
+- The menu a bot has open, with item names, lore and player heads: `bot.viewer.showWindow({ title, size, slots })`.
+- Chat: `bot.viewer.showChat(line)`.
+- Minecraft's own font.
+
+It only knows Minecraft 26.1, which keeps the package at 7 MB. To build it: `npm install`, then `npm run build`.
+
+The original README follows.
+
+---
+
 # prismarine-viewer
 
 Web based viewer for servers and bots

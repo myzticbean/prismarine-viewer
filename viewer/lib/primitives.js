@@ -1,6 +1,7 @@
 const THREE = require('three')
 const { MeshLine, MeshLineMaterial } = require('three.meshline')
 const { dispose3 } = require('./dispose')
+const { colorRuns } = require('./legacyText')
 
 function getMesh (primitive, camera) {
   if (primitive.type === 'line') {
@@ -43,8 +44,56 @@ function getMesh (primitive, camera) {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
     const material = new THREE.PointsMaterial({ color, size, sizeAttenuation: false })
     return new THREE.Points(geometry, material)
+  } else if (primitive.type === 'signText') {
+    return signText(primitive)
   }
   return null
+}
+
+// The text on the front of a wall sign. Vanilla's board is 96x48 text pixels with four lines, ten pixels apart.
+// A line may carry legacy color codes (section sign + 0-f, or section sign + #rrggbb).
+function signText ({ pos, facing, lines }) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 768
+  canvas.height = 384
+  const ctx = canvas.getContext('2d')
+  ctx.scale(8, 8)
+  ctx.font = '8px Minecraft, sans-serif'
+  const texture = new THREE.CanvasTexture(canvas)
+  const draw = () => {
+    ctx.clearRect(0, 0, 96, 48)
+    lines.forEach((line, i) => {
+      const runs = colorRuns(line, '#000000')
+      const width = runs.reduce((sum, run) => sum + ctx.measureText(run.text).width, 0)
+      ctx.save()
+      ctx.translate(48, 11 + i * 10)
+      ctx.scale(Math.min(1, 90 / width), 1)
+      let x = -width / 2
+      for (const { text, color } of runs) {
+        ctx.fillStyle = color
+        ctx.fillText(text, x, 0)
+        x += ctx.measureText(text).width
+      }
+      ctx.restore()
+    })
+    texture.needsUpdate = true
+  }
+  draw()
+  document.fonts.load(ctx.font).then(draw, () => {}) // a canvas doesn't redraw itself once the font is there
+
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }))
+  mesh.renderOrder = 1 // after the blocks, which are see-through too, or the sky shows around the letters
+  mesh.position.set(0, 25 / 48 - 0.5, 5 / 48 - 0.5 + 0.004)
+  const group = new THREE.Object3D()
+  group.add(mesh)
+  group.position.set(pos.x + 0.5, pos.y + 0.5, pos.z + 0.5)
+  group.dispose = () => {
+    texture.dispose()
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+  }
+  group.rotation.y = { south: 0, east: 1, north: 2, west: 3 }[facing] * Math.PI / 2
+  return group
 }
 
 class Primitives {

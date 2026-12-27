@@ -390,9 +390,9 @@ function getSectionGeometry (sx, sy, sz, world, blocksStates) {
       for (cursor.x = sx; cursor.x < sx + 16; cursor.x++) {
         const block = world.getBlock(cursor)
         const biome = block.biome.name
-        const chestVariant = getChestVariant(block, world, blocksStates)
-        if (chestVariant) {
-          block.variant = [chestVariant]
+        const entityVariant = getChestVariant(block, world, blocksStates) ?? getWallSignVariant(block, blocksStates)
+        if (entityVariant) {
+          block.variant = [entityVariant]
         } else if (block.variant === undefined) {
           block.variant = getModelVariants(block, blocksStates)
         }
@@ -541,8 +541,16 @@ function getChestVariant (block, world, blockStates) {
     }
   }
 
-  const y = { south: 0, west: 90, north: 180, east: 270 }[properties.facing] || 0
-  return { model: models[part], y }
+  return { model: models[part], y: facingAngle(properties.facing) }
+}
+
+function getWallSignVariant (block, blockStates) {
+  const model = blockStates.__wallSignModels?.[block.name]
+  return model ? { model, y: facingAngle(block.getProperties().facing) } : null
+}
+
+function facingAngle (facing) {
+  return { south: 0, west: 90, north: 180, east: 270 }[facing] || 0
 }
 
 module.exports = { getChestVariant, getSectionGeometry }

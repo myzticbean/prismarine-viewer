@@ -56,15 +56,12 @@ function makeTextureAtlas (mcAssets) {
   const textureFiles = fs.readdirSync(blocksTexturePath)
     .filter(file => file.endsWith('.png'))
     .map(file => ({ basePath: blocksTexturePath, file, name: file.split('.')[0] }))
-  const chestTexturePath = path.join(mcAssets.directory, 'entity', 'chest')
-  if (fs.existsSync(chestTexturePath)) {
-    textureFiles.push(...fs.readdirSync(chestTexturePath)
+  for (const kind of ['chest', 'signs']) {
+    const basePath = path.join(mcAssets.directory, 'entity', kind)
+    if (!fs.existsSync(basePath)) continue
+    textureFiles.push(...fs.readdirSync(basePath)
       .filter(file => file.endsWith('.png'))
-      .map(file => ({
-        basePath: chestTexturePath,
-        file,
-        name: `entity/chest/${file.split('.')[0]}`
-      })))
+      .map(file => ({ basePath, file, name: `entity/${kind}/${file.split('.')[0]}` })))
   }
   textureFiles.unshift({ basePath: __dirname, file: 'missing_texture.png', name: 'missing_texture' })
 

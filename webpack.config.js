@@ -9,6 +9,10 @@ const blockedIndexFiles = ['blocksB2J', 'blocksJ2B', 'blockMappings', 'steve', '
 const allowedWorkerFiles = ['blocks', 'blockCollisionShapes', 'tints', 'blockStates',
   'biomes', 'features', 'version', 'legacy', 'versions', 'version', 'protocolVersions']
 
+// The bots only speak 26.1, and models.js takes its tints from 1.16.2. Leave out every other version (157 MB otherwise).
+const { pc } = require('minecraft-data/minecraft-data/data/dataPaths.json')
+const used = new Set(['26.1', '1.16.2'].flatMap(v => Object.entries(pc[v]).map(([file, dir]) => `${dir}/${file}.json`)))
+
 const indexConfig = {
   entry: './lib/index.js',
   mode: 'production',
@@ -84,7 +88,8 @@ const workerConfig = {
     function (req, cb) {
       if (req.context.includes('minecraft-data') && req.request.endsWith('.json')) {
         const fileName = req.request.split('/').pop().replace('.json', '')
-        if (!allowedWorkerFiles.includes(fileName)) {
+        const shared = /\/common\//.test(req.request) || /dataPaths/.test(fileName)
+        if (!allowedWorkerFiles.includes(fileName) || (!shared && !used.has(req.request.split('/').slice(-3).join('/')))) {
           cb(null, [])
           return
         }
